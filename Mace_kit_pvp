@@ -1,0 +1,82 @@
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local LocalPlayer = Players.LocalPlayer
+
+_G.GodMode = false
+
+local function makeDraggable(gui)
+    local dragging, dragInput, dragStart, startPos
+    gui.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            dragging = true dragStart = input.Position startPos = gui.Position
+            input.Changed:Connect(function() if input.UserInputState == Enum.UserInputState.End then dragging = false end end)
+        end
+    end)
+    gui.InputChanged:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then dragInput = input end
+    end)
+    UserInputService.InputChanged:Connect(function(input)
+        if input == dragInput and dragging then
+            local delta = input.Position - dragStart
+            gui.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+        end
+    end)
+end
+
+local sg = Instance.new("ScreenGui", game.CoreGui)
+local Main = Instance.new("Frame", sg)
+Main.Size = UDim2.new(0, 170, 0, 90) -- Smaller GUI since there is only one button
+Main.Position = UDim2.new(0.5, -85, 0.4, 0)
+Main.BackgroundColor3 = Color3.fromRGB(10, 10, 10)
+Instance.new("UICorner", Main)
+local stroke = Instance.new("UIStroke", Main)
+stroke.Color = Color3.fromRGB(255, 0, 0)
+stroke.Thickness = 2
+
+local Title = Instance.new("TextLabel", Main)
+Title.Size = UDim2.new(1, 0, 0, 30)
+Title.Text = "GOD MODE"
+Title.TextColor3 = Color3.new(1,1,1)
+Title.BackgroundTransparency = 1
+Title.Font = Enum.Font.GothamBold
+
+local GodBtn = Instance.new("TextButton", Main)
+GodBtn.Size = UDim2.new(0.9, 0, 0, 40)
+GodBtn.Position = UDim2.new(0.05, 0, 0.45, 0)
+GodBtn.Text = "GOD MODE: OFF"
+GodBtn.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
+GodBtn.TextColor3 = Color3.new(1,1,1)
+GodBtn.Font = Enum.Font.Gotham
+Instance.new("UICorner", GodBtn)
+
+makeDraggable(Main)
+
+RunService.Heartbeat:Connect(function()
+    local char = LocalPlayer.Character
+    if not char or not char:FindFirstChild("Humanoid") then return end
+
+    if _G.GodMode then
+        -- Freeze animations so you look AFK/Static to others
+        if char:FindFirstChild("Animate") then char.Animate.Disabled = true end
+        
+        local moveDir = char.Humanoid.MoveDirection
+        if moveDir.Magnitude > 0 then
+            -- MoveTo logic: Server doesn't register the "Walk" state
+            char.Humanoid:MoveTo(char.HumanoidRootPart.Position + (moveDir * 5))
+        end
+    else
+        if char:FindFirstChild("Animate") then char.Animate.Disabled = false end
+    end
+end)
+
+GodBtn.MouseButton1Click:Connect(function()
+    _G.GodMode = not _G.GodMode
+    GodBtn.Text = _G.GodMode and "GOD MODE: ON" or "GOD MODE: OFF"
+    GodBtn.TextColor3 = _G.GodMode and Color3.new(0,1,0) or Color3.new(1,1,1)
+end)
+
+
+
+
+      
